@@ -47,8 +47,10 @@ svg .tl{font-size:11.5px;font-weight:600}
 .sw,.dc{cursor:pointer;outline:none}
 .sw .bd{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
 .sw .ic{fill:none;stroke-linecap:round}
-.ic.off{stroke:var(--mute);stroke-width:1.1;opacity:.6}
-.ic.on{stroke:var(--ink);stroke-width:2.4}
+.ic.hc{stroke-width:6;opacity:.9}
+.ic.id{stroke:color-mix(in srgb,var(--ink) 22%,var(--bg));stroke-width:6}
+.sy,.so{fill:none;stroke:var(--ink);stroke-width:1.6}
+.so{stroke-width:1.8}
 .ring{fill:transparent;stroke:transparent;stroke-width:2.5}
 .sw:hover .ring,.dc:hover .ring{stroke:var(--line)}
 .sw:focus-visible .ring,.dc:focus-visible .ring{stroke:var(--c0)}
@@ -98,7 +100,7 @@ summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px}
 </div>
 <div class="grid" id="grid"></div>
 <div class="help">
-<div><h3>Posisi switch</h3><p>Tombol "2–3 · 4–1" artinya J2 tersambung ke J3 dan J4 tersambung ke J1. Port: J3 atas, J4 kanan, J1 bawah, J2 kiri, sesuai gambar.</p></div>
+<div><h3>Posisi switch</h3><p>Simbol switch digambar tetap seperti di gambar asli. Pita berwarna di bawahnya adalah jalur yang dilewati sinyal, pita abu-abu jalur yang tersambung tapi tidak dilewati sinyal. Tombol "2–3 · 4–1" artinya J2 tersambung ke J3 dan J4 tersambung ke J1. Port: J3 atas, J4 kanan, J1 bawah, J2 kiri, sesuai gambar.</p></div>
 <div><h3>KU2 dan KU1/KU10</h3><p>Switch KU2 (lingkaran bersilang) dianggap R-switch 4 posisi: dua posisi transfer plus lurus J2–J4 dan lurus J1–J3. KU1 dan KU10 dianggap transfer switch 2 posisi.</p></div>
 <div><h3>Nama terminal</h3><p>Label input/output di gambar asli tertutup kotak oranye, jadi pakai nama sementara. Ganti lewat bagian "Nama terminal" di tiap pack; semua tersimpan di browser ini.</p></div>
 </div>
@@ -263,9 +265,9 @@ function svg(P,routes){
  Object.entries(P.sw).forEach(([n,s])=>{
   const p=pos(P,n),cs=POS[P.kind][p].c;
   o+=`<g class="sw" data-sw="${P.id}|${n}" data-f="sw${P.id}${n}" tabindex="0" role="button" aria-label="Switch ${n}, posisi ${plab(cs)}. Tekan untuk ganti posisi"><circle class="ring" cx="${s.x}" cy="${s.y}" r="25"/><circle class="bd" cx="${s.x}" cy="${s.y}" r="${R}"/>`;
-  const on=new Set(cs.map(c=>c.join(''))),pd=c=>{const a=pp(s,c[0]),b=pp(s,c[1]);if(a[0]==b[0]||a[1]==b[1])return `M${a}L${b}`;const qx=s.x+((a[0]+b[0])/2-s.x)*.3,qy=s.y+((a[1]+b[1])/2-s.y)*.3;return `M${a}Q${qx} ${qy} ${b}`};
-  ALL[P.kind].filter(c=>!on.has(c.join(''))).forEach(c=>{o+=`<path class="ic off" d="${pd(c)}"/>`});
-  cs.forEach(c=>{const k=cc[n+'|'+c.join('')];o+=`<path class="ic on" d="${pd(c)}"${k!=null?` style="stroke:var(--c${k});stroke-width:3.4"`:''}/>`});
+  const on=new Set(cs.map(c=>c.join(''))),pd=c=>{const a=pp(s,c[0]),b=pp(s,c[1]);if(a[0]==b[0]||a[1]==b[1])return `M${a}L${b}`;const qx=s.x+((a[0]+b[0])/2-s.x)*.2,qy=s.y+((a[1]+b[1])/2-s.y)*.2;return `M${a}Q${qx} ${qy} ${b}`};
+  cs.forEach(c=>{const k=cc[n+'|'+c.join('')];o+=`<path class="ic ${k!=null?'hc':'id'}" d="${pd(c)}"${k!=null?` style="stroke:var(--c${k})"`:''}/>`});
+  const q=R*.7071;o+=`<path class="sy" d="${pd(['J2','J3'])}${pd(['J4','J1'])}${P.kind=='R'?`M${s.x-q} ${s.y-q}L${s.x+q} ${s.y+q}M${s.x+q} ${s.y-q}L${s.x-q} ${s.y+q}`:''}"/><circle class="so" cx="${s.x}" cy="${s.y}" r="${R}"/>`;
   o+=`<text class="pl" x="${s.x+4}" y="${s.y-R-4}">J3</text><text class="pl" x="${s.x+R+3}" y="${s.y+13}">J4</text><text class="pl" x="${s.x+4}" y="${s.y+R+11}">J1</text><text class="pl" x="${s.x-R-3}" y="${s.y-5}" text-anchor="end">J2</text><text class="sn" x="${s.x-R-4}" y="${s.y+R+12}" text-anchor="end">${n}</text></g>`;
  });
  Object.values(P.terms).forEach(t=>{
