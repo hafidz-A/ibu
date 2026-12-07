@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulator Switch Matrix C2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical schematic that technicians operate, not read
+   IDEA the printed switch-pack drawing made live: dashed pack frames, black wires, J-ports
+   PICTURE every pack drawn like the source sheet; each input's path painted in its own colour as switches turn
+   COLOUR white paper, black ink, six signal colours, brick red for faults; night: charcoal with the same inks lifted
+   TYPE IBM Plex Sans 700 + IBM Plex Sans, Plex Mono only for port names in the drawing
+   LAYOUT title bar with actions, packs in two columns on a laptop, one column on a phone, route list under each drawing */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131619);--ink:light-dark(#15181c,#e7e5e0);--mute:light-dark(#646a72,#959ba3);--line:light-dark(#dcdee1,#2d333a);--panel:light-dark(#f4f5f6,#1b1f23);--bad:light-dark(#c4271c,#ff7a6b);
+--c0:light-dark(#1f5ad6,#6c9dff);--c1:light-dark(#d1236a,#ff79ad);--c2:light-dark(#0b875a,#3fd49a);--c3:light-dark(#c25e00,#ffa94d);--c4:light-dark(#7440cc,#b794ff);--c5:light-dark(#0a7f9c,#4fd1ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 48px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:14px}
+h1{font-size:clamp(30px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.top p{margin:0;color:var(--mute);max-width:62ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(0,760px);gap:28px;margin-top:24px}
+.pack{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.pack h2{font-size:22px;line-height:1.1;margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pack h2 span{font-size:15px;font-weight:400;color:var(--mute)}
+.fig{overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+svg text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg .pl{font:500 10.5px "IBM Plex Mono",monospace;fill:var(--mute)}
+svg .sn{font-size:12.5px;font-weight:700}
+svg .dn{font-size:13.5px;font-weight:600}
+svg .cv,svg .nt{font-size:11px;fill:var(--mute)}
+svg .tl{font-size:11.5px;font-weight:600}
+.w{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+.wh{fill:none;stroke:var(--bg);stroke-width:7}
+.hl{fill:none;stroke-width:4.5;stroke-linejoin:round;stroke-linecap:round;opacity:.9}
+.fr{fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:10 6}
+.sw,.dc{cursor:pointer;outline:none}
+.sw .bd{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
+.sw .ic{fill:none;stroke-linecap:round}
+.ic.off{stroke:var(--mute);stroke-width:1.1;opacity:.6}
+.ic.on{stroke:var(--ink);stroke-width:2.4}
+.ring{fill:transparent;stroke:transparent;stroke-width:2.5}
+.sw:hover .ring,.dc:hover .ring{stroke:var(--line)}
+.sw:focus-visible .ring,.dc:focus-visible .ring{stroke:var(--c0)}
+.dc rect.box{stroke:var(--ink);stroke-width:1.8}
+.dc.bad rect.box{stroke:var(--bad);stroke-width:2.4}
+.dc.bad .dn{fill:var(--bad)}
+.ld{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.pg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.pg span{font-size:14px;color:var(--mute);flex-basis:100%}
+.pg button{font-size:14px;min-height:38px;padding:0 12px}
+.routes{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.routes li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.routes i{width:14px;height:14px;border-radius:3px;margin-top:5px}
+.routes small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+.st{font-size:14px;font-weight:600;color:var(--bad);white-space:nowrap}
+.idle{font-size:14px;color:var(--mute);margin:0}
+.idle b{color:var(--ink);font-weight:600}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px}
+.tb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin-top:8px}
+.tb b{font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font:500 13px "IBM Plex Mono",monospace;min-height:36px;padding:0 10px;border-width:1px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 12px;margin-top:8px}
+.names label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.names input{font:inherit;font-size:16px;padding:7px 9px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.help{margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px;font-size:15px;color:var(--mute)}
+.help h3{font-size:16px;color:var(--ink);margin:0 0 4px}
+.help p{margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Simulator switch matrix C2</h1>
+<p>Klik lingkaran switch untuk memutar posisinya, klik kotak Docon untuk menandainya rusak. Jalur dari tiap input langsung tergambar berwarna sampai ke output.</p>
+</div>
+<div class="acts">
+<button id="copy" type="button">Salin ringkasan jalur</button>
+<button id="reset" class="pri" type="button">Reset semua ke normal</button>
+</div>
+</div>
+<div class="grid" id="grid"></div>
+<div class="help">
+<div><h3>Posisi switch</h3><p>Tombol "2–3 · 4–1" artinya J2 tersambung ke J3 dan J4 tersambung ke J1. Port: J3 atas, J4 kanan, J1 bawah, J2 kiri, sesuai gambar.</p></div>
+<div><h3>Switch dan Docon</h3><p>S1–S4 dianggap R-switch 4 posisi: dua posisi transfer plus lurus J2–J4 dan lurus J1–J3. Garis tipis di dalam switch adalah jalur yang tersedia, garis tebal yang sedang tersambung. Docon di pack ini masuk lewat J2, keluar lewat J3; S2·J4 dan S4·J2 berakhir di beban.</p></div>
+<div><h3>Nama terminal</h3><p>Label input/output di gambar asli tertutup kotak oranye, jadi pakai nama sementara. Ganti lewat bagian "Nama terminal" di tiap pack; semua tersimpan di browser ini.</p></div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const R=16,X0=24,XE=536,DX1=210,DX2=350;
+const POS={R:[{c:[['J2','J3'],['J4','J1']]},{c:[['J3','J4'],['J1','J2']]},{c:[['J2','J4']]},{c:[['J1','J3']]}]};
+POS.C=POS.R.slice(0,2);
+const ALL={R:[['J2','J3'],['J3','J4'],['J4','J1'],['J1','J2'],['J2','J4'],['J1','J3']]};ALL.C=ALL.R.slice(0,4);
+const d=(n,cvd,o={})=>({n,cvd,...o});
+const DEF=[
+ {id:'13',name:'SWPK13',type:'Switch matrix Type C2',kind:'R',layout:'C2',groups:[
+  {L1:'S1',L2:'S2',R1:'S3',R2:'S4',D1:d('DOCON 1','CVD101',{inN:'C119'}),SP:d('DOCON SP1','CVD102',{inN:'C120'}),D2:d('DOCON 2','CVD103',{inN:'C121'})}]}];
+
+function build(D){
+ const P={...D,sw:{},dc:{},terms:{},loads:{},wires:[],notes:[],ins:[],outs:[],deflt:{}};
+ const W=(a,b,pts)=>P.wires.push({a,b,pts});
+ const S=(n,x,y,p)=>{P.sw[n]={x,y};P.deflt[n]=p};
+ const DC=(o,y,pi='J1',po='J2')=>{P.dc[o.cvd]={...o,y,pi,po}};
+ const T=(port,io,pts,def,lb)=>{const id='T:'+port,e=io=='in'?pts[0]:pts[pts.length-1];P.terms[id]={id,io,x:e[0],y:e[1],def,lb,side:e[0]<200?'l':'r'};(io=='in'?P.ins:P.outs).push(id);W(id,port,pts)};
+ const LD=(s,x,y)=>{const id='LD:'+s;P.loads[id]={x:x-8,y:y+14,w:16,h:9};W(s+'.J1',id,[[x,y],[x,y+14]])};
+ const LH=(port,x,y,dir)=>{const id='LD:'+port,e=x+dir*16;P.loads[id]={x:dir>0?e:e-9,y:y-8,w:9,h:16};W(port,id,[[x,y],[e,y]])};
+ let y=8;
+ D.groups.forEach(g=>{
+  if(D.layout=='C2'){
+   const XL=120,XR=440,yD1=y+34,y1=yD1+70,y2=y1+66,yD2=y2+70,a=g.D1.cvd,b=g.SP.cvd,c=g.D2.cvd;
+   S(g.L1,XL,y1,0);S(g.L2,XL,y2,1);S(g.R1,XR,y1,1);S(g.R2,XR,y2,0);
+   DC(g.D1,yD1,'J2','J3');DC(g.SP,y1,'J2','J3');DC(g.D2,yD2,'J2','J3');
+   T(g.L1+'.J2','in',[[X0,y1],[XL-R,y1]],'Masuk '+g.L1);
+   W(g.L1+'.J3',a+'.J2',[[XL,y1-R],[XL,yD1],[DX1,yD1]]);
+   W(g.L1+'.J4',b+'.J2',[[XL+R,y1],[DX1,y1]]);
+   W(g.L1+'.J1',g.L2+'.J3',[[XL,y1+R],[XL,y2-R]]);
+   T(g.L2+'.J2','in',[[X0,y2],[XL-R,y2]],'Masuk '+g.L2);
+   LH(g.L2+'.J4',XL+R,y2,1);
+   W(g.L2+'.J1',c+'.J2',[[XL,y2+R],[XL,yD2],[DX1,yD2]]);
+   W(a+'.J3',g.R1+'.J3',[[DX2,yD1],[XR,yD1],[XR,y1-R]]);
+   W(b+'.J3',g.R1+'.J2',[[DX2,y1],[XR-R,y1]]);
+   T(g.R1+'.J4','out',[[XR+R,y1],[XE,y1]],'Keluar '+g.R1);
+   W(g.R1+'.J1',g.R2+'.J3',[[XR,y1+R],[XR,y2-R]]);
+   LH(g.R2+'.J2',XR-R,y2,-1);
+   T(g.R2+'.J4','out',[[XR+R,y2],[XE,y2]],'Keluar '+g.R2);
+   W(c+'.J3',g.R2+'.J1',[[DX2,yD2],[XR,yD2],[XR,y2+R]]);
+   [[g.D1,yD1],[g.SP,y1],[g.D2,yD2]].forEach(([o,yy])=>{if(o.inN)P.notes.push({t:o.inN,x:DX1-13,y:yy,k:'con'})});
+   g.label=[g.D1.n,g.SP.n,g.D2.n].join(' · ');
+   const sp=g.SP.n.replace(/^docon /i,'');
+   g.pre=[['Normal',{[g.L1]:0,[g.L2]:1,[g.R1]:1,[g.R2]:0}],[g.D1.n+' → '+sp,{[g.L1]:2,[g.L2]:1,[g.R1]:2,[g.R2]:0}],[g.D2.n+' → '+sp,{[g.L1]:0,[g.L2]:0,[g.R1]:1,[g.R2]:1}]];
+   y+=284;
+  }else if(D.kind=='R'){
+   const XL=120,XR=440,y0=y+34,y1=y0+52,y2=y1+100,a=g.D1.cvd,b=g.SP.cvd,c=g.D2.cvd;
+   S(g.L1,XL,y1,0);S(g.L2,XL,y2,2);S(g.R1,XR,y1,1);S(g.R2,XR,y2,2);
+   DC(g.D1,y0);DC(g.SP,y1);DC(g.D2,y2);
+   T(g.L1+'.J2','in',[[X0,y1],[XL-R,y1]],'Masuk '+g.L1);
+   W(g.L1+'.J3',a+'.J1',[[XL,y1-R],[XL,y0],[DX1,y0]]);
+   W(g.L1+'.J4',b+'.J1',[[XL+R,y1],[DX1,y1]]);
+   W(g.L1+'.J1',g.L2+'.J3',[[XL,y1+R],[XL,y2-R]]);
+   T(g.L2+'.J2','in',[[X0,y2],[XL-R,y2]],'Masuk '+g.L2);
+   W(g.L2+'.J4',c+'.J1',[[XL+R,y2],[DX1,y2]]);
+   LD(g.L2,XL,y2+R);
+   W(a+'.J2',g.R1+'.J3',[[DX2,y0],[XR,y0],[XR,y1-R]]);
+   W(b+'.J2',g.R1+'.J2',[[DX2,y1],[XR-R,y1]]);
+   T(g.R1+'.J4','out',[[XR+R,y1],[XE,y1]],'Keluar '+g.R1);
+   W(g.R1+'.J1',g.R2+'.J3',[[XR,y1+R],[XR,y2-R]]);
+   W(c+'.J2',g.R2+'.J2',[[DX2,y2],[XR-R,y2]]);
+   T(g.R2+'.J4','out',[[XR+R,y2],[XE,y2]],'Keluar '+g.R2);
+   LD(g.R2,XR,y2+R);
+   if(g.SP.att)P.notes.push({t:g.SP.att,x:DX2+30,y:y1,k:'att'});
+   g.label=[g.D1.n,g.SP.n,g.D2.n].join(' · ');
+   g.pre=[['Normal',{[g.L1]:0,[g.L2]:2,[g.R1]:1,[g.R2]:2}],[g.D1.n+' → '+g.SP.n.replace('Docon ',''),{[g.L1]:2,[g.L2]:2,[g.R1]:2,[g.R2]:2}],[g.D2.n+' → '+g.SP.n.replace('Docon ',''),{[g.L1]:0,[g.L2]:0,[g.R1]:1,[g.R2]:1}]];
+   y+=250;
+  }else{
+   const XL=110,XR=440,yA=y+40,yB=yA+84,ys=yA+42,a=g.A.cvd,b=g.B.cvd;
+   S(g.L,XL,ys,0);S(g.R,XR,ys,0);DC(g.A,yA);DC(g.B,yB);
+   T(g.L+'.J3','in',[[X0,yA-24],[XL,yA-24],[XL,ys-R]],'Masuk '+g.L+'·J3');
+   W(g.L+'.J2',a+'.J1',[[XL-R,ys],[XL-34,ys],[XL-34,yA],[DX1,yA]]);
+   W(g.L+'.J4',b+'.J1',[[XL+R,ys],[XL+40,ys],[XL+40,yB],[DX1,yB]]);
+   T(g.L+'.J1','in',[[X0,yB+24],[XL,yB+24],[XL,ys+R]],'Masuk '+g.L+'·J1');
+   W(a+'.J2',g.R+'.J3',[[DX2,yA],[XR,yA],[XR,ys-R]]);
+   T(g.R+'.J2','out',[[XR-R,ys],[XR-40,ys],[XR-40,yA-24],[XE,yA-24]],'Keluar '+g.R+'·J2');
+   T(g.R+'.J4','out',[[XR+R,ys],[XR+34,ys],[XR+34,yB+24],[XE,yB+24]],'Keluar '+g.R+'·J4',1);
+   W(b+'.J2',g.R+'.J1',[[DX2,yB],[XR,yB],[XR,ys+R]]);
+   if(g.B.inN)P.notes.push({t:g.B.inN,x:DX1-22,y:yB,k:'con'});
+   if(g.B.outN)P.notes.push({t:g.B.outN,x:DX2+18,y:yB,k:'con'});
+   if(g.B.att)P.notes.push({t:g.B.att,x:DX2+58,y:yB,k:'att',lb:1});
+   g.label=g.A.n+' · '+g.B.n;
+   g.pre=[['Lurus',{[g.L]:0,[g.R]:0}],['Tukar docon',{[g.L]:1,[g.R]:1}]];
+   y+=172;
+  }
+ });
+ P.H=y;return P;
+}
+const PACKS=DEF.map(build);
+
+let st={pos:{},fail:{},names:{}};
+const KEY='docon-c2-v1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const pos=(P,s)=>st.pos[P.id+'.'+s]??P.deflt[s];
+const failed=(P,c)=>!!st.fail[P.id+'.'+c];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tname=(P,id)=>st.names[P.id+'.'+id]||P.terms[id].def;
+const plab=c=>c.map(p=>p.map(j=>j.slice(1)).join('–')).join(' · ');
+const pp=(s,j)=>({J3:[s.x,s.y-R],J4:[s.x+R,s.y],J1:[s.x,s.y+R],J2:[s.x-R,s.y]})[j];
+
+function trace(P){
+ const adj={};
+ P.wires.forEach((w,i)=>{(adj[w.a]=adj[w.a]||[]).push([w.b,i]);(adj[w.b]=adj[w.b]||[]).push([w.a,i])});
+ return P.ins.map((start,ci)=>{
+  const r={start,ci,wires:[],conns:[],docs:[],steps:[],end:'open',endTerm:null};
+  let node=start,g=0;
+  while(g++<80){
+   const e=(adj[node]||[])[0];
+   if(!e){r.end='open';break}
+   const [m,wi]=e;r.wires.push(wi);
+   if(m.startsWith('T:')){r.endTerm=m;r.end=P.terms[m].io=='out'?'ok':'in';break}
+   if(m.startsWith('LD:')){r.end='load';break}
+   const [dev,port]=m.split('.');
+   if(P.sw[dev]){
+    const pr=POS[P.kind][pos(P,dev)].c.find(p=>p.includes(port));
+    if(!pr){r.end='open';r.at=dev+' '+port;break}
+    const o=pr[0]==port?pr[1]:pr[0];
+    r.conns.push(dev+'|'+pr.join(''));r.steps.push(dev+' '+port+'→'+o);
+    node=dev+'.'+o;continue;
+   }
+   const D=P.dc[dev];
+   if(port!=D.pi){r.end='rev';r.at=D.n;break}
+   if(failed(P,dev)){r.end='fail';r.at=D.n;r.steps.push(D.n+' (rusak)');break}
+   r.docs.push(dev);r.steps.push(D.n);node=dev+'.'+D.po;
+  }
+  return r;
+ });
+}
+
+const ptsd=pts=>'M'+pts.map(p=>p.join(' ')).join('L');
+function svg(P,routes){
+ const wc={},cc={},dcc={};
+ routes.forEach(r=>{r.wires.forEach(w=>wc[w]=r.ci);r.conns.forEach(c=>cc[c]=r.ci);r.docs.forEach(x=>dcc[x]=r.ci)});
+ let o=`<svg viewBox="0 0 560 ${P.H}" role="img" aria-label="Bagan ${P.name}"><defs><pattern id="h${P.id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--bg)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--bad)" stroke-width="2.4" opacity=".45"/></pattern></defs>`;
+ o+=`<rect class="fr" x="58" y="4" width="444" height="${P.H-8}" rx="2"/><line class="fr" x1="182" y1="4" x2="182" y2="${P.H-4}"/><line class="fr" x1="378" y1="4" x2="378" y2="${P.H-4}"/>`;
+ P.wires.forEach(w=>{const dd=ptsd(w.pts);o+=`<path class="wh" d="${dd}"/><path class="w" d="${dd}"/>`});
+ P.wires.forEach((w,i)=>{if(wc[i]!=null)o+=`<path class="hl" d="${ptsd(w.pts)}" style="stroke:var(--c${wc[i]})"/>`});
+ P.notes.forEach(n=>{
+  o+=n.k=='att'?`<rect x="${n.x-9}" y="${n.y-6}" width="18" height="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><path d="M${n.x-6} ${n.y}l2-4 3 8 3-8 2 4" fill="none" stroke="var(--ink)" stroke-width="1.2"/><text class="nt" x="${n.x}" y="${n.lb?n.y+19:n.y-10}" text-anchor="middle">${n.t}</text>`
+   :`<circle cx="${n.x}" cy="${n.y}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><text class="nt" x="${n.x}" y="${n.lb?n.y+17:n.y-10}" text-anchor="middle">${n.t}</text>`;
+ });
+ Object.values(P.loads).forEach(l=>{const v=l.w>l.h,cx=l.x+l.w/2,cy=l.y+l.h/2;o+=`<rect class="ld" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}"/><path d="${[-4,0,4].map(k=>v?`M${cx+k} ${l.y+2}v${l.h-4}`:`M${l.x+2} ${cy+k}h${l.w-4}`).join('')}" stroke="var(--ink)" stroke-width="1.2"/>`});
+ Object.entries(P.dc).forEach(([k,D])=>{
+  const bad=failed(P,k),c=dcc[k],fill=bad?`url(#h${P.id})`:c!=null?`color-mix(in srgb,var(--c${c}) 16%,var(--bg))`:'var(--bg)';
+  o+=`<g class="dc${bad?' bad':''}" data-dc="${P.id}|${k}" data-f="dc${P.id}${k}" tabindex="0" role="button" aria-label="${D.n}${bad?', rusak':''}. Tekan untuk ${bad?'tandai normal':'tandai rusak'}"><rect class="ring" x="${DX1-4}" y="${D.y-19}" width="${DX2-DX1+8}" height="38" rx="4"/><rect class="box" x="${DX1}" y="${D.y-15}" width="${DX2-DX1}" height="30" style="fill:${fill}"/><text class="dn" x="${(DX1+DX2)/2}" y="${D.y+5}" text-anchor="middle">${D.n}${bad?' ✕':''}</text><text class="cv" x="${DX1+2}" y="${D.y-20}">${D.cvd}</text><text class="pl" x="${DX1-4}" y="${D.y+14}" text-anchor="end">${D.pi}</text><text class="pl" x="${DX2+4}" y="${D.y+14}">${D.po}</text></g>`;
+ });
+ Object.entries(P.sw).forEach(([n,s])=>{
+  const p=pos(P,n),cs=POS[P.kind][p].c;
+  o+=`<g class="sw" data-sw="${P.id}|${n}" data-f="sw${P.id}${n}" tabindex="0" role="button" aria-label="Switch ${n}, posisi ${plab(cs)}. Tekan untuk ganti posisi"><circle class="ring" cx="${s.x}" cy="${s.y}" r="25"/><circle class="bd" cx="${s.x}" cy="${s.y}" r="${R}"/>`;
+  const on=new Set(cs.map(c=>c.join(''))),pd=c=>{const a=pp(s,c[0]),b=pp(s,c[1]);if(a[0]==b[0]||a[1]==b[1])return `M${a}L${b}`;const qx=s.x+((a[0]+b[0])/2-s.x)*.3,qy=s.y+((a[1]+b[1])/2-s.y)*.3;return `M${a}Q${qx} ${qy} ${b}`};
+  ALL[P.kind].filter(c=>!on.has(c.join(''))).forEach(c=>{o+=`<path class="ic off" d="${pd(c)}"/>`});
+  cs.forEach(c=>{const k=cc[n+'|'+c.join('')];o+=`<path class="ic on" d="${pd(c)}"${k!=null?` style="stroke:var(--c${k});stroke-width:3.4"`:''}/>`});
+  o+=`<text class="pl" x="${s.x+4}" y="${s.y-R-4}">J3</text><text class="pl" x="${s.x+R+3}" y="${s.y+13}">J4</text><text class="pl" x="${s.x+4}" y="${s.y+R+11}">J1</text><text class="pl" x="${s.x-R-3}" y="${s.y-5}" text-anchor="end">J2</text><text class="sn" x="${s.x-R-4}" y="${s.y+R+12}" text-anchor="end">${n}</text></g>`;
+ });
+ Object.values(P.terms).forEach(t=>{
+  const nm=tname(P,t.id),sh=nm.length>17?nm.slice(0,16)+'…':nm,l=t.side=='l';
+  o+=`<circle cx="${t.x}" cy="${t.y}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><text class="tl" x="${l?t.x-2:t.x+2}" y="${t.lb?t.y+16:t.y-7}" text-anchor="${l?'start':'end'}"><title>${esc(nm)}</title>${esc(sh)}</text>`;
+ });
+ return o+'</svg>';
+}
+
+const END={load:'berhenti di beban 50 Ω',open:'putus, port terbuka',fail:'putus, docon rusak',rev:'salah arah, masuk ke J2 docon',in:'nyambung balik ke input lain'};
+function routesHtml(P,routes){
+ const used=new Set(routes.flatMap(r=>r.docs)),got=new Set(routes.filter(r=>r.end=='ok').map(r=>r.endTerm));
+ const li=routes.map(r=>{
+  const a=esc(tname(P,r.start)),docs=r.docs.map(x=>P.dc[x].n).join(', ');
+  const head=r.end=='ok'?`<b>${a}</b> → <b>${esc(tname(P,r.endTerm))}</b>${docs?` lewat ${docs}`:' <span class="st">tanpa docon</span>'}`
+   :`<b>${a}</b> <span class="st">${END[r.end]}${r.at?' ('+esc(r.at)+')':''}</span>${r.end=='in'?' '+esc(tname(P,r.endTerm)):''}`;
+  return `<li><i style="background:var(--c${r.ci})"></i><div>${head}<small>${r.steps.join(' · ')||'tidak melewati switch'}</small></div></li>`;
+ }).join('');
+ const idle=Object.keys(P.dc).filter(k=>!used.has(k)&&!failed(P,k)).map(k=>P.dc[k].n);
+ const bad=Object.keys(P.dc).filter(k=>failed(P,k)).map(k=>P.dc[k].n);
+ const empty=P.outs.filter(t=>!got.has(t)).map(t=>esc(tname(P,t)));
+ const line=[idle.length&&`Standby: <b>${idle.join(', ')}</b>`,bad.length&&`Rusak: <b>${bad.join(', ')}</b>`,empty.length&&`Output tanpa sinyal: <b>${empty.join(', ')}</b>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+ return `<ul class="routes">${li}</ul>${line?`<p class="idle">${line}</p>`:''}`;
+}
+
+function dyn(P){
+ const routes=trace(P);
+ const pre=P.groups.map((g,gi)=>`<div class="pg"><span>${g.label}</span>${g.pre.map((p,pi)=>`<button type="button" data-pre="${P.id}|${gi}|${pi}" data-f="pre${P.id}${gi}${pi}">${p[0]}</button>`).join('')}</div>`).join('');
+ const tb=Object.keys(P.sw).sort((a,b)=>a.slice(1)-b.slice(1)).map(n=>`<b>${n}</b><div class="seg">${POS[P.kind].map((p,i)=>`<button type="button" data-set="${P.id}|${n}|${i}" data-f="set${P.id}${n}${i}" aria-pressed="${pos(P,n)==i}">${plab(p.c)}</button>`).join('')}</div>`).join('');
+ return `<div class="fig">${svg(P,routes)}</div>${pre}${routesHtml(P,routes)}<details${openTb.has(P.id)?' open':''} data-tb="${P.id}"><summary>Posisi switch (tabel)</summary><div class="tb">${tb}</div></details>`;
+}
+const openTb=new Set();
+const grid=document.getElementById('grid');
+grid.innerHTML=PACKS.map(P=>`<article class="pack"><h2>${P.name}<span>${P.type}</span></h2><div class="dyn" id="d${P.id}"></div><details><summary>Nama terminal</summary><div class="names">${[...P.ins,...P.outs].map(t=>`<label>${P.terms[t].def}<input id="n${P.id}${t.replace(/\W/g,'')}" data-nm="${P.id}|${t}" placeholder="${P.terms[t].def}"></label>`).join('')}</div></details></article>`).join('');
+
+function render(id){
+ const f=document.activeElement?.dataset?.f;
+ PACKS.filter(P=>!id||P.id==id).forEach(P=>{document.getElementById('d'+P.id).innerHTML=dyn(P)});
+ if(f){const el=grid.querySelector(`[data-f="${f}"]`);if(el)el.focus({preventScroll:true})}
+}
+function fillNames(){grid.querySelectorAll('[data-nm]').forEach(i=>{const [p,t]=i.dataset.nm.split('|');i.value=st.names[p+'.'+t]||''})}
+const PK=id=>PACKS.find(P=>P.id==id);
+
+function act(el){
+ if(el.dataset.sw){const [p,n]=el.dataset.sw.split('|'),P=PK(p);st.pos[p+'.'+n]=(pos(P,n)+1)%POS[P.kind].length;save();render(p);return true}
+ if(el.dataset.dc){const [p,k]=el.dataset.dc.split('|'),key=p+'.'+k;if(st.fail[key])delete st.fail[key];else st.fail[key]=true;save();render(p);return true}
+ return false;
+}
+grid.addEventListener('click',e=>{
+ const g=e.target.closest('[data-sw],[data-dc]');if(g){act(g);return}
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.set){const [p,n,i]=b.dataset.set.split('|');st.pos[p+'.'+n]=+i;save();render(p)}
+ if(b.dataset.pre){const [p,gi,pi]=b.dataset.pre.split('|'),P=PK(p);Object.entries(P.groups[gi].pre[pi][1]).forEach(([n,v])=>st.pos[p+'.'+n]=v);save();render(p)}
+});
+grid.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const g=e.target.closest('[data-sw],[data-dc]');if(g&&e.target==g){e.preventDefault();act(g)}});
+grid.addEventListener('toggle',e=>{const t=e.target.dataset?.tb;if(t){e.target.open?openTb.add(t):openTb.delete(t)}},true);
+grid.addEventListener('input',e=>{const i=e.target.closest('[data-nm]');if(!i)return;const [p,t]=i.dataset.nm.split('|'),v=i.value.trim();if(v)st.names[p+'.'+t]=v;else delete st.names[p+'.'+t];save();render(p)});
+
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+document.getElementById('reset').addEventListener('click',()=>{st.pos={};st.fail={};save();render();toast('Semua switch kembali ke posisi normal')});
+document.getElementById('copy').addEventListener('click',()=>{
+ const txt=PACKS.map(P=>P.name+' ('+P.type+')\n'+trace(P).map(r=>{const a=tname(P,r.start);return r.end=='ok'?`  ${a} -> ${tname(P,r.endTerm)} via ${r.docs.map(x=>P.dc[x].n).join(', ')||'-'}  [${r.steps.join(', ')}]`:`  ${a}: ${END[r.end]}${r.at?' ('+r.at+')':''}  [${r.steps.join(', ')}]`}).join('\n')).join('\n\n');
+ navigator.clipboard.writeText(txt).then(()=>toast('Ringkasan jalur disalin'),()=>toast('Browser menolak menyalin'));
+});
+
+function start(data){
+ if(data&&data.pos)st=data;else{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.pos)st={pos:s.pos,fail:s.fail||{},names:s.names||{}}}catch(e){}}
+ fillNames();render();
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
