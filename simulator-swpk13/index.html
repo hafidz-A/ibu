@@ -37,6 +37,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 svg text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink)}
 svg .pl{font:500 10.5px "IBM Plex Mono",monospace;fill:var(--mute)}
 svg .sn{font-size:12.5px;font-weight:700}
+svg .pn{font-weight:500;fill:var(--mute)}
 svg .dn{font-size:13.5px;font-weight:600}
 svg .cv,svg .nt{font-size:11px;fill:var(--mute)}
 svg .tl{font-size:11.5px;font-weight:600}
@@ -79,7 +80,14 @@ summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px}
 .names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 12px;margin-top:8px}
 .names label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
 .names input{font:inherit;font-size:16px;padding:7px 9px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.help{margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px;font-size:15px;color:var(--mute)}
+.leg{margin-top:32px}
+.leg h3{font-size:18px;margin:0 0 8px}
+.legs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.legs figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.legs svg{width:110px;height:auto}
+.legs figcaption{font-size:14px;line-height:1.35}
+.legs figcaption span{display:block;color:var(--mute);font-size:13px}
+.help{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px;font-size:15px;color:var(--mute)}
 .help h3{font-size:16px;color:var(--ink);margin:0 0 4px}
 .help p{margin:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -100,9 +108,10 @@ summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px}
 </div>
 </div>
 <div class="grid" id="grid"></div>
+<section class="leg"><h3>Legenda posisi switch</h3><div class="legs" id="leg"></div></section>
 <div class="help">
 <div><h3>Posisi switch</h3><p>Rotor switch berputar seperti aslinya. Sambungan terjadi kalau ujung garis rotor tepat menempel di port: pita berwarna = jalur yang dilewati sinyal, pita abu-abu = tersambung tapi kosong.</p></div>
-<div><h3>Switch dan Docon</h3><p>S1–S4 berputar 45° tiap klik: 0° = 2–3 · 4–1, 45° = lurus (garis X jadi tanda +, J2–J4 dan J1–J3), 90° = 3–4 · 1–2. Docon di pack ini masuk lewat J2, keluar lewat J3; S2·J4 dan S4·J2 berakhir di beban.</p></div>
+<div><h3>Switch dan Docon</h3><p>S1–S4 adalah T-switch: berputar 45° tiap klik melewati posisi 1, 2 (lurus, X jadi tanda +), lalu 3. Posisi "Normal" sama dengan yang tergambar di lembar aslinya. Docon di pack ini masuk lewat J2, keluar lewat J3; S2·J4 dan S4·J2 berakhir di beban.</p></div>
 <div><h3>Nama terminal</h3><p>Label input/output di gambar asli tertutup kotak oranye, jadi pakai nama sementara. Ganti lewat bagian "Nama terminal" di tiap pack; semua tersimpan di browser ini.</p></div>
 </div>
 </div>
@@ -115,10 +124,11 @@ const PA={J4:0,J1:90,J2:180,J3:270},AP={0:'J4',90:'J1',180:'J2',270:'J3'};
 const ELS=[[180,270],[0,90],[225,45],[315,135]];
 const conns=(k,i)=>{const t=i*STEP[k],r=[];ELS.forEach((e,ei)=>{if(k=='C'&&ei>1)return;const a=(e[0]+t)%360,b=(e[1]+t)%360;if(a%90==0&&b%90==0)r.push({ei,p:[AP[a],AP[b]]})});return r};
 const ang={};
+const KINDS=['R'];
 const tgt=(key,i,k)=>{const base=i*STEP[k],per=STEP[k]*NPOS[k],cur=ang[key];if(cur==null)return base;let t=cur-(((cur%per)+per)%per)+base;if(t<cur)t+=per;return t};
 const d=(n,cvd,o={})=>({n,cvd,...o});
 const DEF=[
- {id:'13',name:'SWPK13',type:'Switch matrix Type C2',kind:'R',layout:'C2',groups:[
+ {id:'13',name:'SWPK13',type:'Switch matrix Type C2 · T-switch',kind:'R',layout:'C2',groups:[
   {L1:'S1',L2:'S2',R1:'S3',R2:'S4',D1:d('DOCON 1','CVD101',{inN:'C119'}),SP:d('DOCON SP1','CVD102',{inN:'C120'}),D2:d('DOCON 2','CVD103',{inN:'C121'})}]}];
 
 function build(D){
@@ -206,7 +216,9 @@ const pos=(P,s)=>st.pos[P.id+'.'+s]??P.deflt[s];
 const failed=(P,c)=>!!st.fail[P.id+'.'+c];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tname=(P,id)=>st.names[P.id+'.'+id]||P.terms[id].def;
-const plab=(k,i)=>{const c=conns(k,i).map(x=>x.p);return c.some(p=>PA[p[0]]%180==PA[p[1]]%180)?'lurus 2–4 · 1–3':c.map(p=>p.map(j=>j.slice(1)).join('–')).join(' · ')};
+const pnum=(k,i)=>k=='R'?[1,2,3,2][i]:i+1;
+const pairs=(k,i)=>conns(k,i).map(x=>x.p.map(j=>+j.slice(1)).sort()).sort((a,b)=>a[0]-b[0]).map(p=>p.join('–')).join(' · ');
+const plab=(k,i)=>'P'+pnum(k,i)+': '+pairs(k,i);
 const pp=(s,j)=>({J3:[s.x,s.y-R],J4:[s.x+R,s.y],J1:[s.x,s.y+R],J2:[s.x-R,s.y]})[j];
 
 function trace(P){
@@ -262,7 +274,7 @@ function svg(P,routes){
   const q=R*.7071,el=[pd(['J2','J3']),pd(['J4','J1']),`M${s.x-q} ${s.y-q}L${s.x+q} ${s.y+q}`,`M${s.x+q} ${s.y-q}L${s.x-q} ${s.y+q}`];
   cs.forEach(c=>{const k=cc[n+'|'+c.p.join('')];o+=`<path class="ic ${k!=null?'hc':'id'}" d="${el[c.ei]}"${k!=null?` style="stroke:var(--c${k})"`:''}/>`});
   o+=`<path class="sy" d="${el.slice(0,P.kind=='R'?4:2).join('')}"/></g><circle class="so" cx="${s.x}" cy="${s.y}" r="${R}"/>`;
-  o+=`<text class="pl" x="${s.x+4}" y="${s.y-R-4}">J3</text><text class="pl" x="${s.x+R+3}" y="${s.y+13}">J4</text><text class="pl" x="${s.x+4}" y="${s.y+R+11}">J1</text><text class="pl" x="${s.x-R-3}" y="${s.y-5}" text-anchor="end">J2</text><text class="sn" x="${s.x-R-4}" y="${s.y+R+12}" text-anchor="end">${n}</text></g>`;
+  o+=`<text class="pl" x="${s.x+4}" y="${s.y-R-4}">J3</text><text class="pl" x="${s.x+R+3}" y="${s.y+13}">J4</text><text class="pl" x="${s.x+4}" y="${s.y+R+11}">J1</text><text class="pl" x="${s.x-R-3}" y="${s.y-5}" text-anchor="end">J2</text><text class="sn" x="${s.x-R-4}" y="${s.y+R+12}" text-anchor="end">${n}<tspan class="pn"> P${pnum(P.kind,p)}</tspan></text></g>`;
  });
  Object.values(P.terms).forEach(t=>{
   const nm=tname(P,t.id),sh=nm.length>17?nm.slice(0,16)+'…':nm,l=t.side=='l';
@@ -328,6 +340,13 @@ document.getElementById('copy').addEventListener('click',()=>{
  navigator.clipboard.writeText(txt).then(()=>toast('Ringkasan jalur disalin'),()=>toast('Browser menolak menyalin'));
 });
 
+function mini(k,i){
+ const x=55,y=45,r=20,q=r*.7071,t=i*STEP[k],arc=(a,b)=>{const qx=x+((a[0]+b[0])/2-x)*.2,qy=y+((a[1]+b[1])/2-y)*.2;return `M${a}Q${qx} ${qy} ${b}`},P={J3:[x,y-r],J4:[x+r,y],J1:[x,y+r],J2:[x-r,y]};
+ const el=[arc(P.J2,P.J3),arc(P.J4,P.J1),`M${x-q} ${y-q}L${x+q} ${y+q}`,`M${x+q} ${y-q}L${x-q} ${y+q}`].slice(0,k=='R'?4:2);
+ const on=conns(k,i).map(c=>`<path d="${el[c.ei]}" fill="none" stroke="var(--c0)" stroke-width="6" stroke-linecap="round" opacity=".85" transform="rotate(${t} ${x} ${y})"/>`).join('');
+ return `<svg viewBox="0 0 110 90" aria-hidden="true"><path d="M${x} ${y-r}v-8M${x} ${y+r}v8M${x-r} ${y}h-8M${x+r} ${y}h8" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="${r}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8"/>${on}<path d="${el.join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6" transform="rotate(${t} ${x} ${y})"/><text class="pl" x="${x+5}" y="${y-r-3}">J3</text><text class="pl" x="${x+r+4}" y="${y-5}">J4</text><text class="pl" x="${x+5}" y="${y+r+12}">J1</text><text class="pl" x="${x-r-4}" y="${y-5}" text-anchor="end">J2</text></svg>`;
+}
+document.getElementById('leg').innerHTML=KINDS.flatMap(k=>OPTS[k].map(i=>[k,i])).map(([k,i])=>`<figure>${mini(k,i)}<figcaption>${k=='R'?'T-switch':'C-switch'} posisi ${pnum(k,i)}<span>${pairs(k,i).replace(/(\d)–(\d)/g,'J$1–J$2')}${k=='R'&&i==1?' (lurus)':''}</span></figcaption></figure>`).join('');
 function start(data){
  if(data&&data.pos)st=data;else{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.pos)st={pos:s.pos,fail:s.fail||{},names:s.names||{}}}catch(e){}}
  fillNames();render();
